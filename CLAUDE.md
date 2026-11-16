@@ -85,9 +85,16 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Sem verificar:** criar/editar post com a sessão nova do admin; se as regras publicadas no Console batem com `firestore.rules`.
 - **Pendências:** testar uma edição no blog ou no feed antes do deploy.
 
-### 2026-11-16 · `feature/jogo-treino-cognitivo` (este commit) — passo 2: jogo vem de um GitHub Release no deploy
+### 2026-11-16 · `feature/jogo-treino-cognitivo` `600507c` — passo 2: jogo vem de um GitHub Release no deploy
 - **Mudou:** `.github/workflows/deploy-pages.yml`: lê `.github/treino-cognitivo-release` (TAG, ASSET, SHA256), passa a tag ao build como `REACT_APP_TREINO_COGNITIVO_VERSION` e, depois do `npm run build`, baixa o ZIP do Release deste repositório (`gh release download` com `GITHUB_TOKEN`), confere o SHA-256 e extrai em `build/games/treino-cognitivo/`. `.gitignore`: `/public/games/`. `TreinoCognitivo.tsx`: URL do iframe com `?v=<tag>`.
 - **Decisões:** opção B (decisão do usuário): o build de ~64 MB não entra no histórico do git; Release no repositório do site para o workflow baixar sem token extra; SHA-256 fixado para o deploy ser reproduzível; `?v=` para o navegador não usar o `index.html` do jogo em cache (o Pages manda cache de 10 min).
 - **Verificado:** YAML válido; leitura do arquivo de versão testada (inclusive com CRLF); conferência do SHA-256 e extração simuladas localmente com o ZIP real; build novo (2026-11-16, com a correção das Mandalas) carrega no site local, com e sem `?v=`, e a ponte grava no Firestore. Teste de edição no blog com o admin novo: ok (usuário). Revisão do workflow: aprovada com ressalvas, aplicadas.
 - **Sem verificar:** execução real no GitHub Actions (depende do Release existir); site em produção.
 - **Pendências:** usuário criar e **publicar** (não rascunho) o Release `treino-cognitivo-2026-11-16` com o asset `TreinoCognitivo_WebGL_2026-11-16_site.zip`; depois merge em `master` e push (com OK do usuário) e conferir o log do Actions e a página em produção no celular e tablet. Teste das contas anônimas em produção fica para depois (usuário).
+
+### 2026-11-16 · `master` `600507c` (fast-forward da `feature/jogo-treino-cognitivo`) — deploy em produção
+- **Mudou:** merge (fast-forward) da branch do jogo no `master` e push, com OK do usuário; GitHub Actions publicou o site.
+- **Decisões:** Release `treino-cognitivo-2026-11-16` publicado pelo usuário no GitHub (tamanho e SHA-256 conferidos pela API antes do merge).
+- **Verificado:** Actions com sucesso, incluindo "Add Treino Cognitivo game from GitHub Release"; em https://clinicaplenamenteonline.com.br os arquivos do jogo respondem 200; `/#/treino-cognitivo` carrega o jogo (iframe com `?v=treino-cognitivo-2026-11-16`), navbar com Início, Feed e Blog, "logado (anônimo)" e ping gravado no Firestore, sem erros no console; `/#/admin` sem login vai para `/admin/login`.
+- **Sem verificar:** produção no celular e no tablet reais; login de admin em produção (o admin entra de novo uma vez); contas anônimas em produção (usuário testa depois).
+- **Pendências:** próxima release: edição dos decretos sem rebuild (pedido do usuário; ver DEVELOPMENT_HISTORY.md do Unity); regras definitivas do Firestore e remoção da regra/gatilho `debug`; modelagem dos dados do N-Back e termos.
