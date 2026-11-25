@@ -24,12 +24,16 @@ declare global {
   interface Window { Quill: any }
 }
 
+// Prévias do WhatsApp/Facebook cortam por volta de 160 caracteres.
+const SUMMARY_MAX = 200;
+
 const BlogEditor: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [summary, setSummary] = useState('');
   const [published, setPublished] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -85,6 +89,7 @@ const BlogEditor: React.FC = () => {
         .then(blog => {
           // console.log(blog);
           setTitle(blog.title || '');
+          setSummary(blog.summary || '');
           setPublished(!!blog.published);
           setContent(blog.content || '');
           if (blog.thumbnail) {
@@ -121,6 +126,7 @@ const BlogEditor: React.FC = () => {
           {
             title: title.trim(),
             content: content.trim(),
+            summary: summary.trim(),
             published
           },
           thumbnail
@@ -131,6 +137,7 @@ const BlogEditor: React.FC = () => {
           {
             title: title.trim(),
             content: content.trim(),
+            summary: summary.trim(),
             published
           },
           thumbnail
@@ -163,6 +170,15 @@ const BlogEditor: React.FC = () => {
             sx={{ display: 'grid', gap: 2, mt: 2, opacity: loading ? 0.5 : 1 }}
           >
             <TextField label="Title" value={title} onChange={(e) => { setTitle(e.target.value); setHasUnsavedChanges(true); }} fullWidth />
+            <TextField
+              label="Descrição curta"
+              value={summary}
+              onChange={(e) => { setSummary(e.target.value.slice(0, SUMMARY_MAX)); setHasUnsavedChanges(true); }}
+              helperText={`Aparece na prévia ao compartilhar o link (WhatsApp, Facebook) e no Google. ${summary.length}/${SUMMARY_MAX}`}
+              multiline
+              minRows={2}
+              fullWidth
+            />
             <div
               ref={quillRef}
               style={{

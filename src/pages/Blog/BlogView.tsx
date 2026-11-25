@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Container, Typography, Box, CircularProgress } from '@mui/material';
+import { Container, Typography, Box, CircularProgress, Button, Snackbar } from '@mui/material';
+import ShareIcon from '@mui/icons-material/Share';
 import { getBlogById } from '../../services/blogService';
 import { useNavigate } from 'react-router-dom';
 
@@ -9,12 +10,37 @@ const BlogView = () => {
   const { id } = useParams();
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [shareMessage, setShareMessage] = useState('');
 
   useEffect(() => {
     getBlogById(id)
       .then(data => setBlog(data))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Título da aba com o nome do artigo; volta ao padrão ao sair.
+  useEffect(() => {
+    if (!blog?.title) return;
+    const previous = document.title;
+    document.title = `${blog.title} | Clínica Plenamente`;
+    return () => { document.title = previous; };
+  }, [blog?.title]);
+
+  // Link limpo do artigo (sem "#"): o Worker do Cloudflare serve nele título, descrição e capa para a prévia.
+  const handleShare = async () => {
+    const url = `${window.location.origin}/blogs/${id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: blog.title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareMessage('Link copiado. É só colar no WhatsApp ou nas redes.');
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return; // o usuário fechou a janela de compartilhar
+      setShareMessage(`Não foi possível copiar. Link: ${url}`);
+    }
+  };
 
   if (loading)
     return (
@@ -58,7 +84,22 @@ const BlogView = () => {
         </Box>
       )}
       <Typography variant="h4" gutterBottom>{blog.title}</Typography>
+      <Button
+        variant="outlined"
+        startIcon={<ShareIcon />}
+        onClick={handleShare}
+        sx={{ mb: 2, minHeight: 44 }}
+      >
+        Compartilhar
+      </Button>
       <Typography variant="body1" dangerouslySetInnerHTML={{ __html: blog.content }} />
+      <Snackbar
+        open={!!shareMessage}
+        autoHideDuration={4000}
+        onClose={() => setShareMessage('')}
+        message={shareMessage}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      />
     </Container>
   );
 };

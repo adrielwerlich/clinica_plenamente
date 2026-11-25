@@ -2,6 +2,7 @@ export interface Blog {
   id?: string;
   title: string;
   content: string;
+  summary?: string; // descrição curta: prévia ao compartilhar (og:description) e SEO
   published: boolean;
   thumbnailId: string;
   thumbnail?: string; // base64 string

@@ -1,0 +1,17 @@
+# Worker das prévias do blog (ver README.md). Publicar: `npx wrangler deploy` nesta pasta.
+name = "clinica-blog-preview"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+# Só as rotas do app passam pelo Worker; /static, /games (jogo), imagens e o resto vão direto ao GitHub Pages.
+routes = [
+  { pattern = "clinicaplenamenteonline.com.br/blogs*", zone_name = "clinicaplenamenteonline.com.br" },
+  { pattern = "clinicaplenamenteonline.com.br/feed*", zone_name = "clinicaplenamenteonline.com.br" },
+  { pattern = "clinicaplenamenteonline.com.br/neuroanatomia*", zone_name = "clinicaplenamenteonline.com.br" },
+  { pattern = "clinicaplenamenteonline.com.br/treino-cognitivo*", zone_name = "clinicaplenamenteonline.com.br" },
+  { pattern = "clinicaplenamenteonline.com.br/admin*", zone_name = "clinicaplenamenteonline.com.br" },
+]
+
+[vars]
+FIREBASE_PROJECT_ID = "general-backend-ac34e"

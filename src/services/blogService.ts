@@ -130,6 +130,7 @@ export async function createBlog(data: Partial<Blog>, thumbnailFile?: File) {
   let payload = {
     title: data.title || '',
     content: data.content || '',
+    summary: data.summary || '',
     published: !!data.published,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
