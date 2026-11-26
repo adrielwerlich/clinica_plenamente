@@ -112,3 +112,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** em produção, `/#/blogs/OadvwdL9iuDfxFEkpC8P` vira `/blogs/OadvwdL9iuDfxFEkpC8P`, abre o artigo com título na aba e botão Compartilhar, sem erros no console; `/treino-cognitivo` carrega o jogo (iframe `?v=treino-cognitivo-2026-11-16`, canvas presente, ponte visível do iframe), navbar Início, Feed e Blog. Rotas do app ainda respondem 404 (esperado até o Worker).
 - **Sem verificar:** Descrição curta salvando no painel em produção; celular e tablet reais; prévia no WhatsApp/Facebook (depende do Worker).
 - **Pendências:** usuário publicar o Worker (`cloudflare/blog-preview/README.md`); depois conferir `og:` servido em `/blogs/<id>`, status 200 nas rotas e o depurador do Facebook.
+
+### 2026-11-26 · `master` (sem código; registro) — Worker `clinica-blog-preview` publicado no Cloudflare
+- **Mudou:** o usuário publicou `cloudflare/blog-preview` no Cloudflare; as cinco rotas (`/blogs*`, `/feed*`, `/neuroanatomia*`, `/treino-cognitivo*`, `/admin*`) apontam para o Worker.
+- **Decisões:** —
+- **Verificado:** prévia no WhatsApp de `/blogs/OadvwdL9iuDfxFEkpC8P` com título, capa e descrição do artigo (captura do usuário); por `curl`: `/blogs/<id>` com `og:*` do artigo, rotas do app e post inexistente com 200, `capa.jpg` 200 `image/jpeg`, jogo em `/games/...` 200 direto do Pages, arquivo inexistente continua 404.
+- **Sem verificar:** depurador do Facebook; Descrição curta salvando no painel; celular e tablet reais.
+- **Pendências:** preencher a Descrição curta dos artigos (hoje a prévia usa o começo do texto); a regra de leitura de `thumbnails` não está em `firestore.rules` (o Worker depende dela; conferir no Console).
