@@ -1,12 +1,40 @@
 rules_version = '2';
-// ATENÇÃO: o projeto Firebase (general-backend-ac34e) é compartilhado com o site Yoga Mente Quântica
-// (coleções yoga_blogs e outras). Este arquivo cobre só as coleções do site da clínica e NÃO é a cópia
-// completa das regras publicadas no Console. Não publicar este arquivo inteiro por cima do Console:
-// copie só os blocos alterados.
+
+// Regras COMPLETAS do projeto Firebase general-backend-ac34e, compartilhado por dois sites:
+//   - Clínica Plenamente (este repositório): blogs, thumbnails, feedPosts, feedImages, users/{uid}/debug
+//   - Yoga Mente Quântica (D:\projetos\yoga_site\adriel_yoga_site): coleções yoga_*
+// O Console guarda um texto único e publicar SUBSTITUI tudo. Este arquivo deve ser a cópia fiel do
+// Console: ao mudar uma regra, mude aqui primeiro e cole o arquivo inteiro no Console.
+//
+// Gravação de conteúdo só para o admin (custom claim `admin`, dada por scripts/admin-claim/).
+// Os dois sites fazem login anônimo de visitantes (página do jogo; curtir/comentar no yoga),
+// então "request.auth != null" NÃO significa admin e não serve para proteger conteúdo.
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function isAdmin() {
       return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // ===================== Clínica Plenamente =====================
+
+    // TEMPORÁRIO (teste de fumaça do Treino Cognitivo): cada usuário só grava e lê o próprio ping.
+    match /users/{uid}/debug/{docId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at', 'appVersion', 'touch', 'uploadedAt']);
+    }
+
+    match /blogs/{blogId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Capas dos posts (base64), referenciadas por blogs/{id}.thumbnailId. A lista do blog, a página
+    // do artigo e o Worker de prévias (cloudflare/blog-preview) leem sem login.
+    match /thumbnails/{thumbId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /feedPosts/{postId} {
@@ -19,24 +47,218 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    match /blogs/{blogId} {
+    // ===================== Yoga Mente Quântica =====================
+
+    match /yoga_blogs/{blogId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      // Admin edita tudo; visitante (login anônimo) só curte/descurte: mexe apenas em likedIps.
+      allow update: if isAdmin()
+        || (request.auth != null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedIps'])
+          && request.resource.data.likedIps is list);
+
+      match /comments/{commentId} {
+        allow read: if true;
+
+        allow create: if request.auth != null
+          && exists(/databases/$(database)/documents/yoga_blogs/$(blogId))
+          && request.resource.data.keys().hasAll([
+            'authorId', 'name', 'comment', 'createdAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'authorId', 'name', 'comment', 'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() > 0
+          && request.resource.data.comment.size() <= 120
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if request.auth != null
+          && resource.data.authorId == request.auth.uid
+          && request.resource.data.authorId == resource.data.authorId
+          && request.resource.data.keys().hasOnly([
+            'authorId', 'name', 'comment', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'comment', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() > 0
+          && request.resource.data.comment.size() <= 120
+          && request.resource.data.updatedAt == request.time;
+
+        // O autor apaga o próprio comentário; o admin modera qualquer um.
+        allow delete: if (request.auth != null && resource.data.authorId == request.auth.uid)
+          || isAdmin();
+      }
+    }
+
+    match /yoga_thumbnails/{thumbId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Capas dos posts do blog (base64), referenciadas por blogs/{id}.thumbnailId. Leitura pública:
-    // a lista do blog, a página do artigo e o Worker de prévias (cloudflare/blog-preview) leem sem login.
-    match /thumbnails/{thumbnailId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /yoga_feed_posts/{postId} {
+      function validPost(data) {
+        return data.captionHtml is string
+          && data.captionHtml.size() > 0
+          && data.captionHtml.size() <= 30000
+          && data.captionText is string
+          && data.captionText.size() > 0
+          && data.captionText.size() <= 3000
+          && data.status in ['draft', 'published']
+          && data.images is list
+          && data.images.size() > 0
+          && data.images.size() <= 10;
+      }
+
+      allow get: if isAdmin() || resource.data.status == 'published';
+      allow list: if isAdmin() || resource.data.status == 'published';
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          'captionHtml', 'captionText', 'status', 'images', 'createdBy',
+          'createdAt', 'updatedAt', 'publishedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'captionHtml', 'captionText', 'status', 'images', 'createdBy',
+          'createdAt', 'updatedAt', 'publishedAt'
+        ])
+        && validPost(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.status == 'published'
+          ? request.resource.data.publishedAt == request.time
+          : request.resource.data.publishedAt == null);
+
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'captionHtml', 'captionText', 'status', 'images', 'createdBy',
+          'createdAt', 'updatedAt', 'publishedAt'
+        ])
+        && validPost(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.status == 'published'
+          ? (request.resource.data.publishedAt == resource.data.publishedAt
+            || request.resource.data.publishedAt == request.time)
+          : request.resource.data.publishedAt == null);
+
+      allow delete: if isAdmin();
+
+      match /media/{imageId} {
+        function feedPost() {
+          return get(/databases/$(database)/documents/yoga_feed_posts/$(postId));
+        }
+
+        function feedPostAfter() {
+          return getAfter(/databases/$(database)/documents/yoga_feed_posts/$(postId));
+        }
+
+        allow get, list: if isAdmin() || feedPost().data.status == 'published';
+
+        allow create, update: if isAdmin()
+          && feedPostAfter().data.status in ['draft', 'published']
+          && request.resource.data.keys().hasOnly(['imageData'])
+          && request.resource.data.imageData is string
+          && request.resource.data.imageData.size() <= 716800;
+
+        allow delete: if isAdmin()
+          && feedPost().data.status in ['draft', 'published'];
+      }
     }
 
-    // TEMPORÁRIO (teste de fumaça do Treino Cognitivo, passo 5): cada usuário grava e lê
-    // só o próprio users/{uid}/debug/{doc}. Substituir pelas regras definitivas no passo 8.
-    match /users/{uid}/debug/{docId} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['at', 'appVersion', 'touch', 'uploadedAt']);
+    match /yoga_services/{serviceId} {
+      function validLocaleContent(value) {
+        return value is map
+          && value.title is string
+          && value.title.size() > 0
+          && value.title.size() <= 100
+          && value.subtitle is string
+          && value.subtitle.size() > 0
+          && value.subtitle.size() <= 100
+          && value.description is string
+          && value.description.size() > 0
+          && value.description.size() <= 500
+          && value.features is list
+          && value.features.size() >= 3
+          && value.features.size() <= 4;
+      }
+
+      function validService(data) {
+        return data.status in ['draft', 'published']
+          && data.icon in ['monitor', 'person', 'lotus', 'heart', 'sparkles', 'calendar', 'home', 'sun']
+          && data.translations is map
+          && data.translations.keys().hasOnly(['pt', 'en'])
+          && data.translations.keys().hasAll(['pt', 'en'])
+          && validLocaleContent(data.translations.pt)
+          && validLocaleContent(data.translations.en)
+          && (data.customImageId == null || data.customImageId is string);
+      }
+
+      allow get, list: if isAdmin() || resource.data.status == 'published';
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'status', 'icon', 'customImageId', 'translations', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && validService(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'status', 'icon', 'customImageId', 'translations', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && validService(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    match /yoga_service_visibility/{serviceId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['draft', 'published']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /yoga_service_media/{imageId} {
+      allow get: if isAdmin()
+        || get(/databases/$(database)/documents/yoga_services/$(resource.data.serviceId)).data.status == 'published';
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['imageData', 'serviceId', 'createdBy'])
+        && request.resource.data.imageData is string
+        && request.resource.data.imageData.size() <= 409600
+        && request.resource.data.serviceId is string
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['imageData', 'serviceId', 'createdBy'])
+        && request.resource.data.imageData is string
+        && request.resource.data.imageData.size() <= 409600
+        && request.resource.data.serviceId == resource.data.serviceId
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin();
+    }
+
+    // Todo o resto é negado.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

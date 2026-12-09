@@ -133,3 +133,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** diff do arquivo; leitura pública de `thumbnails` e `yoga_blogs` pela API REST.
 - **Sem verificar:** regras não publicadas nem testadas no emulador (o Console já libera a leitura).
 - **Pendências:** trazer para um arquivo único (de preferência num só repositório) as regras completas publicadas no Console, cobrindo os dois sites; registros sem push (`3e2d644`, `18fd45f`, `94a28bb` e este).
+
+### 2026-12-09 · `master` (commit abaixo) — regras do Firestore endurecidas (dois sites)
+- **Mudou:** `firestore.rules` virou a cópia **completa** das regras do projeto `general-backend-ac34e` (clínica + Yoga Mente Quântica): gravação de conteúdo e leitura de rascunhos só com `isAdmin()`; visitante só curte no yoga (`likedIps`) e mexe nos próprios comentários; admin modera qualquer comentário; ping `debug` do jogo mantido. Novo `scripts/firestore-rules-test/` (emulador, 67 casos). No repositório do yoga (`6ce299f`): `CLAUDE.md` e `AGENTS.md` novos e avisos em `HISTORY.md` e `FIRESTORE_*_RULES.md`.
+- **Decisões:** as regras do Console liberavam gravação para `request.auth != null`, e os dois sites fazem login anônimo de visitantes (página do jogo; curtir/comentar no yoga): qualquer visitante podia criar, editar ou apagar posts, capas, feed e serviços dos dois sites. A conta admin é a mesma nos dois sites e já tem a claim (sem rodar o script de novo). O arquivo deste repositório passa a ser a fonte da verdade: muda-se aqui, testa-se e cola-se o arquivo inteiro no Console.
+- **Verificado:** `npm test` em `scripts/firestore-rules-test` (Temurin JRE 21 + firebase-tools 15.38): 67 ok, 0 falhas.
+- **Sem verificar:** regras publicadas no Console e os painéis/curtidas/comentários em produção depois disso.
+- **Pendências:** usuário colar o `firestore.rules` inteiro no Console e publicar; depois conferir admin da clínica e do yoga salvando e curtir/comentar no yoga; IPs das curtidas do yoga ficam públicos em `yoga_blogs` (LGPD; mudança no código do yoga); registros sem push.
