@@ -119,3 +119,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** prévia no WhatsApp de `/blogs/OadvwdL9iuDfxFEkpC8P` com título, capa e descrição do artigo (captura do usuário); por `curl`: `/blogs/<id>` com `og:*` do artigo, rotas do app e post inexistente com 200, `capa.jpg` 200 `image/jpeg`, jogo em `/games/...` 200 direto do Pages, arquivo inexistente continua 404.
 - **Sem verificar:** depurador do Facebook; Descrição curta salvando no painel; celular e tablet reais.
 - **Pendências:** preencher a Descrição curta dos artigos (hoje a prévia usa o começo do texto); a regra de leitura de `thumbnails` não está em `firestore.rules` (o Worker depende dela; conferir no Console).
+
+### 2026-12-09 · `master` (sem código; registro) — prévias de links encerradas
+- **Mudou:** nada no código. Tarefa das prévias de link encerrada a pedido do usuário.
+- **Decisões:** a regra da Descrição curta passou a valer para o agente [PAUTA] (o próprio agente atualizou o item "Formato" dos mestres Blog Plenamente e Blog Yoga MQ). A linha para as instruções do Projeto no claude.ai foi entregue ao usuário, que a cola lá. No site de yoga o campo equivalente é "Resumo" (prévias feitas no repositório do yoga, commit `84c3e99`).
+- **Verificado:** o usuário testou no WhatsApp os links dos dois sites e as prévias saem como esperado; a Descrição curta do artigo 1 está salva no Firestore e aparece em `og:description` (confirma que o campo do painel grava em produção).
+- **Sem verificar:** depurador do Facebook; tablet.
+- **Pendências:** artigo 1 publicado ainda tem "WhatsApp [preencher]" no fecho e o bloco interno "Resumo / Mensagem Plenamente / Seções" no topo (corrigir pelo painel); regra de leitura de `thumbnails` fora de `firestore.rules`; worktree `D:\projetos\react\clinica_plenamente-blog-share` pode ser removida; estes registros (`3e2d644`, `18fd45f` e este) estão sem push.
