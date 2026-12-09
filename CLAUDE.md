@@ -126,3 +126,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** o usuário testou no WhatsApp os links dos dois sites e as prévias saem como esperado; a Descrição curta do artigo 1 está salva no Firestore e aparece em `og:description` (confirma que o campo do painel grava em produção).
 - **Sem verificar:** depurador do Facebook; tablet.
 - **Pendências:** artigo 1 publicado ainda tem "WhatsApp [preencher]" no fecho e o bloco interno "Resumo / Mensagem Plenamente / Seções" no topo (corrigir pelo painel); regra de leitura de `thumbnails` fora de `firestore.rules`; worktree `D:\projetos\react\clinica_plenamente-blog-share` pode ser removida; estes registros (`3e2d644`, `18fd45f` e este) estão sem push.
+
+### 2026-12-09 · `master` (commit abaixo) — regra de leitura das capas em `firestore.rules`
+- **Mudou:** `firestore.rules` ganhou `match /thumbnails/{thumbnailId}` (leitura pública, gravação só admin) e um aviso no topo. A worktree `clinica_plenamente-blog-share` e a branch `feature/blog-share-preview` (já em `master`) foram removidas, a pedido do usuário.
+- **Decisões:** o arquivo não tinha a regra das capas que o Console já aplica (a lista do blog, os artigos e o Worker de prévias dependem dela). Ao conferir, descobrimos que o projeto Firebase `general-backend-ac34e` é **compartilhado com o site Yoga Mente Quântica** (a coleção `yoga_blogs` responde no mesmo projeto). Então este arquivo não é a cópia completa das regras: publicá-lo inteiro por cima do Console derrubaria o site de yoga. Daí o aviso.
+- **Verificado:** diff do arquivo; leitura pública de `thumbnails` e `yoga_blogs` pela API REST.
+- **Sem verificar:** regras não publicadas nem testadas no emulador (o Console já libera a leitura).
+- **Pendências:** trazer para um arquivo único (de preferência num só repositório) as regras completas publicadas no Console, cobrindo os dois sites; registros sem push (`3e2d644`, `18fd45f`, `94a28bb` e este).

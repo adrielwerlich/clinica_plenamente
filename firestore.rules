@@ -1,4 +1,8 @@
 rules_version = '2';
+// ATENÇÃO: o projeto Firebase (general-backend-ac34e) é compartilhado com o site Yoga Mente Quântica
+// (coleções yoga_blogs e outras). Este arquivo cobre só as coleções do site da clínica e NÃO é a cópia
+// completa das regras publicadas no Console. Não publicar este arquivo inteiro por cima do Console:
+// copie só os blocos alterados.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
@@ -16,6 +20,13 @@ service cloud.firestore {
     }
 
     match /blogs/{blogId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Capas dos posts do blog (base64), referenciadas por blogs/{id}.thumbnailId. Leitura pública:
+    // a lista do blog, a página do artigo e o Worker de prévias (cloudflare/blog-preview) leem sem login.
+    match /thumbnails/{thumbnailId} {
       allow read: if true;
       allow write: if isAdmin();
     }
