@@ -140,3 +140,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** `npm test` em `scripts/firestore-rules-test` (Temurin JRE 21 + firebase-tools 15.38): 67 ok, 0 falhas.
 - **Sem verificar:** regras publicadas no Console e os painéis/curtidas/comentários em produção depois disso.
 - **Pendências:** usuário colar o `firestore.rules` inteiro no Console e publicar; depois conferir admin da clínica e do yoga salvando e curtir/comentar no yoga; IPs das curtidas do yoga ficam públicos em `yoga_blogs` (LGPD; mudança no código do yoga); registros sem push.
+
+### 2026-12-09 · `master` (sem código; registro) — regras novas publicadas no Console
+- **Mudou:** o usuário publicou no Console o `firestore.rules` completo (`294dc33`).
+- **Decisões:** —
+- **Verificado:** API REST sem login: `blogs`, `thumbnails`, `feedImages`, `yoga_blogs`, `yoga_thumbnails`, `yoga_service_visibility` e consultas de publicados (`feedPosts`, `yoga_feed_posts`, `yoga_services`) com 200; `feedPosts` sem filtro negado (403). Worker de prévias e `capa.jpg` ok. No navegador, sem erros no console: blog da clínica (27 posts com capa), feed, `/treino-cognitivo` com ping `debug` gravado pelo visitante anônimo; site de yoga com blog (22 posts), serviços e feed.
+- **Sem verificar:** admin da clínica e do yoga salvando; curtir e comentar no yoga (com o usuário).
+- **Pendências:** os testes acima com o usuário; trocar a senha da conta admin (apareceu em texto aberto numa captura); registros sem push.
