@@ -161,3 +161,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** YAML válido; no yoga, o comando devolve 0 (pula) para diferença só de documentação e 1 (builda) quando há código.
 - **Sem verificar:** o próximo push só de documentação sem deploy no Actions e na Vercel.
 - **Pendências:** —
+
+### 2026-12-14 · `feature/blog-likes-comments` → `master` — curtidas e comentários no blog
+- **Mudou:** artigos publicados ganham Curtir (com total) e Comentar (nome até 80, texto até 120; autor edita/apaga, admin modera) em `src/components/Blog/BlogInteractions.tsx` + `src/services/blogInteractions.ts`. Card da lista com rodapé (data, curtidas, comentários) em `BlogCardFooter.tsx`. `firestore.rules`: curtidas em `{post}/likes/{uid}` (privadas, sem IP) com `likeCount` no post, para `blogs` e `yoga_blogs`; comentários em `blogs/{id}/comments`. Script `scripts/admin-claim/migrate-yoga-likes.mjs` (likedIps → likeCount).
+- **Decisões:** pedido do usuário: IPs das curtidas do yoga não podem ficar públicos. Contador só muda junto com a curtida do próprio visitante (batch). Contagem de comentários via `getCountFromServer`, sem contador. Filtro de palavrões próprio e curto (não barra termos clínicos).
+- **Verificado:** 117 casos no emulador; tsc/eslint limpos; usuário publicou as regras e testou curtir e comentar em localhost nos dois sites; rodapé conferido em 375/768/1280.
+- **Sem verificar:** migração dos likedIps (precisa da chave de serviço); produção após este deploy.
+- **Pendências:** rodar `migrate-yoga-likes.mjs`; prévia (resumo) nos cards da clínica.
