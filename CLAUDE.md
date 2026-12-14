@@ -147,3 +147,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** API REST sem login: `blogs`, `thumbnails`, `feedImages`, `yoga_blogs`, `yoga_thumbnails`, `yoga_service_visibility` e consultas de publicados (`feedPosts`, `yoga_feed_posts`, `yoga_services`) com 200; `feedPosts` sem filtro negado (403). Worker de prévias e `capa.jpg` ok. No navegador, sem erros no console: blog da clínica (27 posts com capa), feed, `/treino-cognitivo` com ping `debug` gravado pelo visitante anônimo; site de yoga com blog (22 posts), serviços e feed.
 - **Sem verificar:** admin da clínica e do yoga salvando; curtir e comentar no yoga (com o usuário).
 - **Pendências:** os testes acima com o usuário; trocar a senha da conta admin (apareceu em texto aberto numa captura); registros sem push.
+
+### 2026-12-14 · `master` (sem código; registro) — regras novas confirmadas pelo usuário
+- **Mudou:** nada no código.
+- **Decisões:** —
+- **Verificado:** usuário confirmou que, com as regras novas, o admin da clínica e o do yoga salvam e que curtir e comentar no yoga funcionam.
+- **Sem verificar:** —
+- **Pendências:** trocar a senha da conta admin (apareceu em texto aberto numa captura); IPs das curtidas do yoga públicos em `yoga_blogs` (LGPD; código do yoga); push dos registros locais (com OK do usuário).
