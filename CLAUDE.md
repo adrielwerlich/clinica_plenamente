@@ -154,3 +154,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** usuário confirmou que, com as regras novas, o admin da clínica e o do yoga salvam e que curtir e comentar no yoga funcionam.
 - **Sem verificar:** —
 - **Pendências:** trocar a senha da conta admin (apareceu em texto aberto numa captura); IPs das curtidas do yoga públicos em `yoga_blogs` (LGPD; código do yoga); push dos registros locais (com OK do usuário).
+
+### 2026-12-14 · `master` (commit abaixo) — deploy só quando o site muda
+- **Mudou:** `.github/workflows/deploy-pages.yml` ganhou `paths-ignore` (Markdown, `.github/prompts`, `.vscode`, `cloudflare/`, `scripts/admin-claim/`, `scripts/firestore-rules-test/`, `firestore.rules`, `firestore.indexes.json`). No yoga, `vercel.json` com `ignoreCommand` equivalente.
+- **Decisões:** pedido do usuário: push só de documentação/regras não deve republicar o site. `scripts/spa-fallback.js` continua disparando deploy (entra no build). "Run workflow" manual continua disponível.
+- **Verificado:** YAML válido; no yoga, o comando devolve 0 (pula) para diferença só de documentação e 1 (builda) quando há código.
+- **Sem verificar:** o próximo push só de documentação sem deploy no Actions e na Vercel.
+- **Pendências:** —

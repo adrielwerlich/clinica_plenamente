@@ -4,6 +4,17 @@ on:
   push:
     branches:
       - master
+    # Push que só muda estes arquivos não altera o site publicado: não faz deploy.
+    # (scripts/spa-fallback.js entra no build, por isso só as pastas de scripts locais ficam de fora.)
+    paths-ignore:
+      - '**.md'
+      - '.github/prompts/**'
+      - '.vscode/**'
+      - 'cloudflare/**'
+      - 'scripts/admin-claim/**'
+      - 'scripts/firestore-rules-test/**'
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
   workflow_dispatch:
 
 permissions:
