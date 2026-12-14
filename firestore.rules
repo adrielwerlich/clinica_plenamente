@@ -82,7 +82,9 @@ service cloud.firestore {
     }
 
     match /blogs/{blogId} {
-      allow read: if true;
+      // Público lê só o que está publicado; rascunho só o admin. Uma consulta pública precisa filtrar
+      // where('published', '==', true) (a lista do site faz isso), senão é recusada inteira.
+      allow get, list: if resource.data.get('published', false) == true || isAdmin();
       allow create, delete: if isAdmin();
       // Admin edita tudo; visitante só muda likeCount, junto com a própria curtida.
       allow update: if isAdmin() || isLikeCountChange('blogs', blogId);

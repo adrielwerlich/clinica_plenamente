@@ -73,6 +73,10 @@ async function t(name, expectOk, fn) {
 
 // ---- Leitura pública (visitante sem login)
 await t('publico le post da clinica', true, () => getDoc(doc(publicDb, 'blogs/b1')));
+await t('publico NAO le rascunho da clinica', false, () => getDoc(doc(publicDb, 'blogs/bDraft')));
+await t('publico NAO lista blogs sem filtro (incluiria rascunhos)', false, () => getDocs(collection(publicDb, 'blogs')));
+await t('publico lista blogs publicados (where)', true, () => getDocs(query(collection(publicDb, 'blogs'), where('published', '==', true))));
+await t('anonimo NAO le rascunho da clinica', false, () => getDoc(doc(anon, 'blogs/bDraft')));
 await t('publico le capa da clinica', true, () => getDoc(doc(publicDb, 'thumbnails/t1')));
 await t('publico lista feed publicado (where)', true, () => getDocs(query(collection(publicDb, 'feedPosts'), where('status', '==', 'published'))));
 await t('publico NAO le rascunho do feed', false, () => getDoc(doc(publicDb, 'feedPosts/draft')));
@@ -151,6 +155,8 @@ await t('yoga: admin migra likedIps para likeCount', true, () => updateDoc(doc(a
 
 // ---- Admin (claim admin): pode tudo que o painel faz
 await t('admin cria post clinica', true, () => setDoc(doc(admin, 'blogs/novo'), { title: 'x', summary: 's' }));
+await t('admin le rascunho da clinica', true, () => getDoc(doc(admin, 'blogs/bDraft')));
+await t('admin lista todos os blogs da clinica', true, () => getDocs(collection(admin, 'blogs')));
 await t('admin edita post clinica', true, () => updateDoc(doc(admin, 'blogs/b1'), { summary: 'nova' }));
 await t('admin grava capa clinica', true, () => setDoc(doc(admin, 'thumbnails/t2'), { thumbnail: 'x' }));
 await t('admin apaga post clinica', true, () => deleteDoc(doc(admin, 'blogs/novo')));

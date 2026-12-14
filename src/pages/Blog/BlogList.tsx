@@ -7,6 +7,20 @@ import BlogCardFooter from '../../components/Blog/BlogCardFooter';
 
 import './BlogList.css';
 
+// Resumo do card: a "Descrição curta" do artigo; sem ela, o começo do texto (sem HTML).
+const cardSummary = (blog: { summary?: string; content?: string }): string => {
+  if (blog.summary?.trim()) return blog.summary.trim();
+  const text = new DOMParser().parseFromString(blog.content || '', 'text/html').body.textContent || '';
+  return text.replace(/\s+/g, ' ').trim().slice(0, 240);
+};
+
+const clampLines = (lines: number) => ({
+  display: '-webkit-box',
+  WebkitLineClamp: lines,
+  WebkitBoxOrient: 'vertical' as const,
+  overflow: 'hidden',
+});
+
 const BlogList = () => {
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +66,7 @@ const BlogList = () => {
       <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ mt: 2, p: { xs: 1, sm: 2 } }}>
         {blogs.map(blog => (
           <Grid  size={{ xs: 12, md: 4 }} key={blog.id}>
-            <Card className="blog-card" sx={{ height: '100%', minHeight: 300 }}>
+            <Card className="blog-card" sx={{ height: '100%', minHeight: 340 }}>
               <Link
                 to={`/blogs/${blog.id}`}
                 style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', height: '100%' }}
@@ -76,9 +90,14 @@ const BlogList = () => {
                   </Box>
                 )}
                 <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-                  <Typography variant="h6" sx={{ flexGrow: 1 }}>
-                    {blog.title.length > 101 ? blog.title.slice(0, 101) + '...' : blog.title}
+                  <Typography variant="h6" component="h2" title={blog.title} sx={{ ...clampLines(2), lineHeight: 1.35, mb: 1 }}>
+                    {blog.title}
                   </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ ...clampLines(3), mb: 1 }}>
+                    {cardSummary(blog)}
+                  </Typography>
+                  {/* Empurra o rodapé para o chão do card, qualquer que seja o tamanho do texto acima */}
+                  <Box sx={{ flexGrow: 1 }} />
                   <BlogCardFooter blogId={blog.id} createdAt={blog.createdAt} likeCount={blog.likeCount ?? 0} />
                 </CardContent>
               </Link>

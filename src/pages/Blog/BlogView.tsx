@@ -16,6 +16,8 @@ const BlogView = () => {
   useEffect(() => {
     getBlogById(id)
       .then(data => setBlog(data))
+      // Rascunho (ou id inválido) para quem não é admin: as regras recusam a leitura -> "não encontrado".
+      .catch(() => setBlog(null))
       .finally(() => setLoading(false));
   }, [id]);
 

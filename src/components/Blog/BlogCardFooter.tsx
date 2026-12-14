@@ -30,7 +30,8 @@ const BlogCardFooter = ({ blogId, createdAt, likeCount }: Props) => {
     <Stack
       direction="row"
       sx={{
-        mt: 1.5, pt: 1.25, borderTop: 1, borderColor: 'divider',
+        // Altura fixa: o rodapé é igual em todos os cards
+        mt: 1.5, pt: 1.25, height: 44, flexShrink: 0, borderTop: 1, borderColor: 'divider',
         alignItems: 'center', justifyContent: 'space-between', gap: 1, color: 'text.secondary',
       }}
     >
