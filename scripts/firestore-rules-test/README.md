@@ -11,6 +11,6 @@ npm install
 npm test
 ```
 
-Cobre leitura pública, o que o visitante anônimo pode e não pode fazer (curtir e comentar no yoga, o ping do jogo) e cada
+Cobre leitura pública, o que o visitante anônimo pode e não pode fazer (curtir e comentar nos blogs dos dois sites, o ping do jogo) e cada
 ação dos painéis admin dos dois sites. Ao mudar uma regra, acrescente o caso aqui, rode o teste e só então cole o arquivo
 `firestore.rules` **inteiro** no Console (publicar substitui o texto todo).

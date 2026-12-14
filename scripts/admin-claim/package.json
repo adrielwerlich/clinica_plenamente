@@ -1,7 +1,7 @@
 {
   "name": "admin-claim",
   "private": true,
-  "description": "Script local para dar a permissão admin (custom claim) a uma conta do Firebase Auth.",
+  "description": "Scripts locais de admin do Firebase: permissão admin (custom claim) e migração das curtidas do yoga.",
   "type": "module",
   "dependencies": {
     "firebase-admin": "^13.0.0"

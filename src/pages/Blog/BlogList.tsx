@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Grid, Card, CardMedia, CardContent, Typography, CircularProgress, Box } from '@mui/material';
 import { subscribeToPublishedBlogs } from '../../services/blogService';
 import ImageNotSupportedIcon from '@mui/icons-material/ImageNotSupported';
+import BlogCardFooter from '../../components/Blog/BlogCardFooter';
 
 import './BlogList.css';
 
@@ -51,8 +52,11 @@ const BlogList = () => {
       <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ mt: 2, p: { xs: 1, sm: 2 } }}>
         {blogs.map(blog => (
           <Grid  size={{ xs: 12, md: 4 }} key={blog.id}>
-            <Card className="blog-card" sx={{ minHeight: 272, maxHeight: 272 }}>
-              <Link to={`/blogs/${blog.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+            <Card className="blog-card" sx={{ height: '100%', minHeight: 300 }}>
+              <Link
+                to={`/blogs/${blog.id}`}
+                style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', height: '100%' }}
+              >
                 <CardMedia
                   component="img"
                   height="140"
@@ -71,21 +75,11 @@ const BlogList = () => {
                     <ImageNotSupportedIcon sx={{ fontSize: 48, color: 'grey.500' }} />
                   </Box>
                 )}
-                <CardContent>
-                  <Typography variant="h6">
+                <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                  <Typography variant="h6" sx={{ flexGrow: 1 }}>
                     {blog.title.length > 101 ? blog.title.slice(0, 101) + '...' : blog.title}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">{blog.excerpt}</Typography>
-                  {/* <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                    {(() => {
-                      const ts = blog.updatedAt || blog.createdAt;
-                      if (ts && ts.seconds) {
-                        const date = new Date(ts.seconds * 1000);
-                        return `Publicado em ${date.toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' })}`;
-                      }
-                      return '';
-                    })()}
-                  </Typography> */}
+                  <BlogCardFooter blogId={blog.id} createdAt={blog.createdAt} likeCount={blog.likeCount ?? 0} />
                 </CardContent>
               </Link>
             </Card>

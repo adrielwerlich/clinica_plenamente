@@ -5,7 +5,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where,
-  serverTimestamp, arrayUnion, arrayRemove,
+  serverTimestamp, arrayUnion, writeBatch, increment, deleteField,
 } from 'firebase/firestore';
 
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
@@ -18,12 +18,13 @@ const env = await initializeTestEnvironment({
 await env.withSecurityRulesDisabled(async (ctx) => {
   const db = ctx.firestore();
   await setDoc(doc(db, 'blogs/b1'), { title: 'T', content: 'c', published: true, thumbnailId: 't1' });
+  await setDoc(doc(db, 'blogs/bDraft'), { title: 'R', content: 'c', published: false, thumbnailId: 't1' });
+  await setDoc(doc(db, 'blogs/b1/comments/cOther'), { authorId: 'anon2', name: 'B', comment: 'oi', createdAt: new Date() });
   await setDoc(doc(db, 'thumbnails/t1'), { thumbnail: 'data:image/jpeg;base64,AA' });
   await setDoc(doc(db, 'feedPosts/pub'), { status: 'published' });
   await setDoc(doc(db, 'feedPosts/draft'), { status: 'draft' });
   await setDoc(doc(db, 'feedImages/i1'), { data: 'x' });
-  await setDoc(doc(db, 'yoga_blogs/y1'), { title: 'Y', content: 'c', likedIps: [] });
-  await setDoc(doc(db, 'yoga_blogs/y1/comments/cAnon'), { authorId: 'anon1', name: 'A', comment: 'oi', createdAt: new Date() });
+  await setDoc(doc(db, 'yoga_blogs/y1'), { title: 'Y', content: 'c', likedIps: ['9.9.9.9'] });
   await setDoc(doc(db, 'yoga_blogs/y1/comments/cOther'), { authorId: 'anon2', name: 'B', comment: 'oi', createdAt: new Date() });
   await setDoc(doc(db, 'yoga_thumbnails/yt1'), { thumbnail: 'x' });
   await setDoc(doc(db, 'yoga_feed_posts/fpPub'), { status: 'published' });
@@ -38,7 +39,17 @@ await env.withSecurityRulesDisabled(async (ctx) => {
 
 const publicDb = env.unauthenticatedContext().firestore();
 const anon = env.authenticatedContext('anon1', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const anon2 = env.authenticatedContext('anon2', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
 const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+
+// Curtir/descurtir como o site faz: curtida e contador na mesma gravação.
+const likeBatch = (db, post, uid, step = 1, likeData = { createdAt: serverTimestamp() }) => {
+  const b = writeBatch(db);
+  if (step > 0) b.set(doc(db, `${post}/likes/${uid}`), likeData);
+  else b.delete(doc(db, `${post}/likes/${uid}`));
+  b.update(doc(db, post), { likeCount: increment(step) });
+  return b.commit();
+};
 
 const locale = { title: 't', subtitle: 's', description: 'd', features: ['a', 'b', 'c'] };
 const service = (uid) => ({
@@ -67,7 +78,6 @@ await t('publico lista feed publicado (where)', true, () => getDocs(query(collec
 await t('publico NAO le rascunho do feed', false, () => getDoc(doc(publicDb, 'feedPosts/draft')));
 await t('publico le imagem do feed', true, () => getDoc(doc(publicDb, 'feedImages/i1')));
 await t('publico le post yoga', true, () => getDoc(doc(publicDb, 'yoga_blogs/y1')));
-await t('publico le comentarios yoga', true, () => getDocs(collection(publicDb, 'yoga_blogs/y1/comments')));
 await t('publico le capa yoga', true, () => getDoc(doc(publicDb, 'yoga_thumbnails/yt1')));
 await t('publico lista feed yoga publicado', true, () => getDocs(query(collection(publicDb, 'yoga_feed_posts'), where('status', '==', 'published'))));
 await t('publico le midia de post publicado', true, () => getDoc(doc(publicDb, 'yoga_feed_posts/fpPub/media/m1')));
@@ -89,15 +99,7 @@ await t('anonimo grava o proprio ping', true, () => setDoc(doc(anon, 'users/anon
 await t('anonimo NAO grava ping de outro', false, () => setDoc(doc(anon, 'users/outro/debug/ping'), { at: 1 }));
 await t('anonimo NAO cria post yoga', false, () => setDoc(doc(anon, 'yoga_blogs/x'), { title: 'x' }));
 await t('anonimo NAO edita titulo yoga', false, () => updateDoc(doc(anon, 'yoga_blogs/y1'), { title: 'hack' }));
-await t('anonimo NAO edita titulo junto com curtida', false, () => updateDoc(doc(anon, 'yoga_blogs/y1'), { title: 'hack', likedIps: arrayUnion('1.1.1.1') }));
-await t('anonimo curte post yoga', true, () => updateDoc(doc(anon, 'yoga_blogs/y1'), { likedIps: arrayUnion('1.1.1.1') }));
-await t('anonimo descurte post yoga', true, () => updateDoc(doc(anon, 'yoga_blogs/y1'), { likedIps: arrayRemove('1.1.1.1') }));
-await t('publico (sem login) NAO curte', false, () => updateDoc(doc(publicDb, 'yoga_blogs/y1'), { likedIps: arrayUnion('2.2.2.2') }));
 await t('anonimo NAO apaga post yoga', false, () => deleteDoc(doc(anon, 'yoga_blogs/y1')));
-await t('anonimo comenta', true, () => addDoc(collection(anon, 'yoga_blogs/y1/comments'), { authorId: 'anon1', name: 'A', comment: 'oi', createdAt: serverTimestamp() }));
-await t('anonimo edita proprio comentario', true, () => updateDoc(doc(anon, 'yoga_blogs/y1/comments/cAnon'), { comment: 'novo', updatedAt: serverTimestamp() }));
-await t('anonimo apaga proprio comentario', true, () => deleteDoc(doc(anon, 'yoga_blogs/y1/comments/cAnon')));
-await t('anonimo NAO apaga comentario de outro', false, () => deleteDoc(doc(anon, 'yoga_blogs/y1/comments/cOther')));
 await t('anonimo NAO troca capa yoga', false, () => setDoc(doc(anon, 'yoga_thumbnails/yt1'), { thumbnail: 'x' }));
 await t('anonimo NAO le rascunho feed yoga', false, () => getDoc(doc(anon, 'yoga_feed_posts/fpDraft')));
 await t('anonimo NAO cria feed yoga', false, () => setDoc(doc(anon, 'yoga_feed_posts/x'), feedPost('anon1')));
@@ -108,6 +110,44 @@ await t('anonimo NAO muda visibilidade', false, () => setDoc(doc(anon, 'yoga_ser
 await t('anonimo NAO grava imagem de servico', false, () => setDoc(doc(anon, 'yoga_service_media/x'), { imageData: 'x', serviceId: 'sPub', createdBy: 'anon1' }));
 await t('anonimo NAO lista imagens de servico', false, () => getDocs(collection(anon, 'yoga_service_media')));
 await t('colecao desconhecida negada', false, () => getDoc(doc(anon, 'qualquer/coisa')));
+
+// ---- Curtidas e comentários (os dois sites)
+for (const post of ['blogs/b1', 'yoga_blogs/y1']) {
+  const site = post.startsWith('yoga') ? 'yoga' : 'clinica';
+  await t(`${site}: anonimo NAO edita titulo junto com o contador`, false, () => updateDoc(doc(anon, post), { title: 'hack', likeCount: increment(1) }));
+  await t(`${site}: publico (sem login) NAO curte`, false, () => likeBatch(publicDb, post, 'anon1'));
+  await t(`${site}: anonimo NAO curte so com o contador`, false, () => updateDoc(doc(anon, post), { likeCount: increment(1) }));
+  await t(`${site}: anonimo NAO cria curtida sem o contador`, false, () => setDoc(doc(anon, `${post}/likes/anon1`), { createdAt: serverTimestamp() }));
+  await t(`${site}: anonimo NAO soma 2 numa curtida`, false, () => likeBatch(anon, post, 'anon1', 2));
+  await t(`${site}: anonimo NAO curte no nome de outro`, false, () => likeBatch(anon, post, 'anon2'));
+  await t(`${site}: anonimo NAO grava campo extra na curtida`, false, () => likeBatch(anon, post, 'anon1', 1, { createdAt: serverTimestamp(), ip: '1.1.1.1' }));
+  await t(`${site}: anonimo curte`, true, () => likeBatch(anon, post, 'anon1'));
+  await t(`${site}: anonimo NAO curte duas vezes`, false, () => likeBatch(anon, post, 'anon1'));
+  await t(`${site}: anonimo le a propria curtida`, true, () => getDoc(doc(anon, `${post}/likes/anon1`)));
+  await t(`${site}: outro visitante NAO le curtida alheia`, false, () => getDoc(doc(anon2, `${post}/likes/anon1`)));
+  await t(`${site}: publico NAO lista curtidas`, false, () => getDocs(collection(publicDb, `${post}/likes`)));
+  await t(`${site}: anonimo NAO lista curtidas`, false, () => getDocs(collection(anon, `${post}/likes`)));
+  await t(`${site}: outro visitante NAO apaga curtida alheia`, false, () => likeBatch(anon2, post, 'anon1', -1));
+  await t(`${site}: outro visitante NAO desconta sem ter curtido`, false, () => updateDoc(doc(anon2, post), { likeCount: increment(-1) }));
+  await t(`${site}: segundo visitante curte`, true, () => likeBatch(anon2, post, 'anon2'));
+  await t(`${site}: admin lista curtidas`, true, () => getDocs(collection(admin, `${post}/likes`)));
+  await t(`${site}: anonimo descurte`, true, () => likeBatch(anon, post, 'anon1', -1));
+  await t(`${site}: anonimo NAO grava likedIps`, false, () => updateDoc(doc(anon, post), { likedIps: arrayUnion('1.1.1.1') }));
+  const c = (extra = {}) => ({ authorId: 'anon1', name: 'A', comment: 'oi', createdAt: serverTimestamp(), ...extra });
+  await t(`${site}: publico le comentarios`, true, () => getDocs(collection(publicDb, `${post}/comments`)));
+  await t(`${site}: anonimo comenta`, true, () => setDoc(doc(anon, `${post}/comments/cAnon`), c()));
+  await t(`${site}: anonimo NAO comenta com 121 caracteres`, false, () => addDoc(collection(anon, `${post}/comments`), c({ comment: 'x'.repeat(121) })));
+  await t(`${site}: anonimo NAO comenta em nome de outro`, false, () => addDoc(collection(anon, `${post}/comments`), c({ authorId: 'anon2' })));
+  await t(`${site}: anonimo edita proprio comentario`, true, () => updateDoc(doc(anon, `${post}/comments/cAnon`), { comment: 'novo', updatedAt: serverTimestamp() }));
+  await t(`${site}: anonimo NAO edita comentario de outro`, false, () => updateDoc(doc(anon, `${post}/comments/cOther`), { comment: 'hack', updatedAt: serverTimestamp() }));
+  await t(`${site}: anonimo NAO apaga comentario de outro`, false, () => deleteDoc(doc(anon, `${post}/comments/cOther`)));
+  await t(`${site}: anonimo apaga proprio comentario`, true, () => deleteDoc(doc(anon, `${post}/comments/cAnon`)));
+}
+await t('clinica: anonimo NAO curte rascunho', false, () => likeBatch(anon, 'blogs/bDraft', 'anon1'));
+await t('clinica: anonimo NAO comenta rascunho', false, () => addDoc(collection(anon, 'blogs/bDraft/comments'), { authorId: 'anon1', name: 'A', comment: 'oi', createdAt: serverTimestamp() }));
+await t('yoga: anonimo NAO curte post inexistente', false, () => likeBatch(anon, 'yoga_blogs/naoexiste', 'anon1'));
+await t('clinica: admin apaga comentario de outro', true, () => deleteDoc(doc(admin, 'blogs/b1/comments/cOther')));
+await t('yoga: admin migra likedIps para likeCount', true, () => updateDoc(doc(admin, 'yoga_blogs/y1'), { likeCount: 2, likedIps: deleteField() }));
 
 // ---- Admin (claim admin): pode tudo que o painel faz
 await t('admin cria post clinica', true, () => setDoc(doc(admin, 'blogs/novo'), { title: 'x', summary: 's' }));

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Container, Typography, Box, CircularProgress, Button, Snackbar } from '@mui/material';
 import ShareIcon from '@mui/icons-material/Share';
 import { getBlogById } from '../../services/blogService';
+import BlogInteractions from '../../components/Blog/BlogInteractions';
 import { useNavigate } from 'react-router-dom';
 
 const BlogView = () => {
@@ -93,6 +94,7 @@ const BlogView = () => {
         Compartilhar
       </Button>
       <Typography variant="body1" dangerouslySetInnerHTML={{ __html: blog.content }} />
+      {blog.published && <BlogInteractions blogId={id} initialLikeCount={blog.likeCount ?? 0} />}
       <Snackbar
         open={!!shareMessage}
         autoHideDuration={4000}

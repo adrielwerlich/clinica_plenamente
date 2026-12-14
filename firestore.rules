@@ -1,19 +1,75 @@
 rules_version = '2';
 
 // Regras COMPLETAS do projeto Firebase general-backend-ac34e, compartilhado por dois sites:
-//   - Clínica Plenamente (este repositório): blogs, thumbnails, feedPosts, feedImages, users/{uid}/debug
+//   - Clínica Plenamente (este repositório): blogs (+ likes, comments), thumbnails, feedPosts, feedImages, users/{uid}/debug
 //   - Yoga Mente Quântica (D:\projetos\yoga_site\adriel_yoga_site): coleções yoga_*
 // O Console guarda um texto único e publicar SUBSTITUI tudo. Este arquivo deve ser a cópia fiel do
 // Console: ao mudar uma regra, mude aqui primeiro e cole o arquivo inteiro no Console.
 //
 // Gravação de conteúdo só para o admin (custom claim `admin`, dada por scripts/admin-claim/).
-// Os dois sites fazem login anônimo de visitantes (página do jogo; curtir/comentar no yoga),
+// Os dois sites fazem login anônimo de visitantes (página do jogo; curtir/comentar nos blogs),
 // então "request.auth != null" NÃO significa admin e não serve para proteger conteúdo.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isAdmin() {
       return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // ----- Curtidas (os dois sites) -----
+    // Cada curtida é o documento {post}/likes/{uid do visitante} (login anônimo), sem IP: só o próprio
+    // visitante lê o dele. O post guarda o total em likeCount, que muda junto com a curtida, na mesma
+    // gravação (batch): +1 só se a curtida desse uid passa a existir, -1 só se deixa de existir.
+    function likePath(col, postId) {
+      return /databases/$(database)/documents/$(col)/$(postId)/likes/$(request.auth.uid);
+    }
+
+    function isLikeCountChange(col, postId) {
+      let before = resource.data.get('likeCount', 0);
+      let after = request.resource.data.get('likeCount', 0);
+      return request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+        && request.resource.data.likeCount is int
+        && ((after == before + 1 && !exists(likePath(col, postId)) && existsAfter(likePath(col, postId)))
+          || (after == before - 1 && exists(likePath(col, postId)) && !existsAfter(likePath(col, postId))));
+    }
+
+    function postPath(col, postId) {
+      return /databases/$(database)/documents/$(col)/$(postId);
+    }
+
+    function likeCountStep(col, postId) {
+      return getAfter(postPath(col, postId)).data.get('likeCount', 0)
+        - get(postPath(col, postId)).data.get('likeCount', 0);
+    }
+
+    // ----- Comentários (os dois sites): nome até 80 e texto até 120 caracteres, sem campos extras -----
+    function validCommentText(data) {
+      return data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 80
+        && data.comment is string
+        && data.comment.size() > 0
+        && data.comment.size() <= 120;
+    }
+
+    function isCommentCreate() {
+      return request.auth != null
+        && request.resource.data.keys().hasAll(['authorId', 'name', 'comment', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['authorId', 'name', 'comment', 'createdAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && validCommentText(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+    }
+
+    function isCommentEdit() {
+      return request.auth != null
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.keys().hasOnly(['authorId', 'name', 'comment', 'createdAt', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'comment', 'updatedAt'])
+        && validCommentText(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
     }
 
     // ===================== Clínica Plenamente =====================
@@ -27,7 +83,32 @@ service cloud.firestore {
 
     match /blogs/{blogId} {
       allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow create, delete: if isAdmin();
+      // Admin edita tudo; visitante só muda likeCount, junto com a própria curtida.
+      allow update: if isAdmin() || isLikeCountChange('blogs', blogId);
+
+      function isPublished() {
+        return get(postPath('blogs', blogId)).data.get('published', false) == true;
+      }
+
+      match /likes/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow list: if isAdmin();
+        allow create: if request.auth != null && request.auth.uid == uid && isPublished()
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time
+          && likeCountStep('blogs', blogId) == 1;
+        allow delete: if request.auth != null && request.auth.uid == uid
+          && likeCountStep('blogs', blogId) == -1;
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isCommentCreate() && isPublished();
+        allow update: if isCommentEdit();
+        // O autor apaga o próprio comentário; o admin modera qualquer um.
+        allow delete: if (request.auth != null && resource.data.authorId == request.auth.uid) || isAdmin();
+      }
     }
 
     // Capas dos posts (base64), referenciadas por blogs/{id}.thumbnailId. A lista do blog, a página
@@ -52,51 +133,28 @@ service cloud.firestore {
     match /yoga_blogs/{blogId} {
       allow read: if true;
       allow create, delete: if isAdmin();
-      // Admin edita tudo; visitante (login anônimo) só curte/descurte: mexe apenas em likedIps.
-      allow update: if isAdmin()
-        || (request.auth != null
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedIps'])
-          && request.resource.data.likedIps is list);
+      // Admin edita tudo; visitante só muda likeCount, junto com a própria curtida.
+      // (O campo antigo likedIps guardava IPs à vista de todos; não é mais gravado por visitantes.)
+      allow update: if isAdmin() || isLikeCountChange('yoga_blogs', blogId);
+
+      match /likes/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow list: if isAdmin();
+        allow create: if request.auth != null && request.auth.uid == uid
+          && exists(postPath('yoga_blogs', blogId))
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time
+          && likeCountStep('yoga_blogs', blogId) == 1;
+        allow delete: if request.auth != null && request.auth.uid == uid
+          && likeCountStep('yoga_blogs', blogId) == -1;
+      }
 
       match /comments/{commentId} {
         allow read: if true;
-
-        allow create: if request.auth != null
-          && exists(/databases/$(database)/documents/yoga_blogs/$(blogId))
-          && request.resource.data.keys().hasAll([
-            'authorId', 'name', 'comment', 'createdAt'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'authorId', 'name', 'comment', 'createdAt'
-          ])
-          && request.resource.data.authorId == request.auth.uid
-          && request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 80
-          && request.resource.data.comment is string
-          && request.resource.data.comment.size() > 0
-          && request.resource.data.comment.size() <= 120
-          && request.resource.data.createdAt == request.time;
-
-        allow update: if request.auth != null
-          && resource.data.authorId == request.auth.uid
-          && request.resource.data.authorId == resource.data.authorId
-          && request.resource.data.keys().hasOnly([
-            'authorId', 'name', 'comment', 'createdAt', 'updatedAt'
-          ])
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'comment', 'updatedAt'])
-          && request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 80
-          && request.resource.data.comment is string
-          && request.resource.data.comment.size() > 0
-          && request.resource.data.comment.size() <= 120
-          && request.resource.data.updatedAt == request.time;
-
+        allow create: if isCommentCreate() && exists(postPath('yoga_blogs', blogId));
+        allow update: if isCommentEdit();
         // O autor apaga o próprio comentário; o admin modera qualquer um.
-        allow delete: if (request.auth != null && resource.data.authorId == request.auth.uid)
-          || isAdmin();
+        allow delete: if (request.auth != null && resource.data.authorId == request.auth.uid) || isAdmin();
       }
     }
 
