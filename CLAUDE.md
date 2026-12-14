@@ -168,3 +168,10 @@ Quando passar de ~30 entradas, mover as mais antigas para `docs/HISTORY.md` e de
 - **Verificado:** 117 casos no emulador; tsc/eslint limpos; usuário publicou as regras e testou curtir e comentar em localhost nos dois sites; rodapé conferido em 375/768/1280.
 - **Sem verificar:** migração dos likedIps (precisa da chave de serviço); produção após este deploy.
 - **Pendências:** rodar `migrate-yoga-likes.mjs`; prévia (resumo) nos cards da clínica.
+
+### 2026-12-14 · `feature/blog-drafts-summary` → `master` — rascunhos privados e resumo nos cards
+- **Mudou:** `firestore.rules`: `blogs` só pode ser lido/listado se `published == true` (admin lê tudo). Card da lista mostra a descrição curta (ou o começo do texto), título em 2 linhas, resumo em 3, rodapé de altura fixa no chão. `BlogView` trata leitura recusada como "não encontrado".
+- **Decisões:** a regra antiga deixava qualquer um listar a coleção inteira sem login (rascunhos incluídos, texto completo). Consulta pública sem `where('published','==',true)` agora é recusada.
+- **Verificado:** 123 casos no emulador; usuário publicou as regras; cards em 375/768/1280.
+- **Sem verificar:** rascunho real aberto por visitante (não há rascunhos hoje).
+- **Pendências:** remover a regra temporária `users/{uid}/debug` (prompt entregue à sessão do Treino Cognitivo).
